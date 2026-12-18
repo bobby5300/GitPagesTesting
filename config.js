@@ -9,7 +9,7 @@ window.SSO_CONFIG = {
   issuer: "https://sso.mercedes-benz.com",
 
   // Application (Client) ID from your company IdP (SPA / Public client, no client_secret)
-  clientId: "e5724c40-c5f3-4736-953a-0cfb9taf9ffe",
+  clientId: "e5724c40-c5f3-4736-953a-0cfb9faf9ffe",
 
   // Space-separated OAuth/OIDC scopes
   scope: "openid offline_access email entitlement_group authorization_group",
