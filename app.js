@@ -20,9 +20,19 @@
 
   const config = window.SSO_CONFIG || {};
 
+  function isLocalProxyMode() {
+    return (
+      (window.location.hostname === "127.0.0.1" || window.location.hostname === "localhost") &&
+      window.location.port === "6000"
+    );
+  }
+
   function getRedirectUri() {
     const configured = (config.redirectUri || "").trim();
     if (configured) return configured;
+    if (isLocalProxyMode()) {
+      return `${window.location.origin}/callback`;
+    }
     return window.location.origin + window.location.pathname;
   }
 
@@ -156,19 +166,28 @@
       throw new Error("OIDC state mismatch. Please retry SSO Login.");
     }
 
-    const body = new URLSearchParams({
+    const bodyStr = new URLSearchParams({
       grant_type: "authorization_code",
       client_id: (config.clientId || "").trim(),
       code,
       redirect_uri: saved.redirectUri,
       code_verifier: saved.codeVerifier,
-    });
+    }).toString();
 
-    const tokenRes = await fetch(saved.endpoints.token_endpoint, {
-      method: "POST",
-      headers: { "Content-Type": "application/x-www-form-urlencoded" },
-      body: body.toString(),
-    });
+    const tokenRes = isLocalProxyMode()
+      ? await fetch("/api/token", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            tokenEndpoint: saved.endpoints.token_endpoint,
+            body: bodyStr,
+          }),
+        })
+      : await fetch(saved.endpoints.token_endpoint, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          body: bodyStr,
+        });
 
     const tokenData = await tokenRes.json().catch(() => ({}));
     if (!tokenRes.ok) {
@@ -183,9 +202,18 @@
 
     if (saved.endpoints.userinfo_endpoint && tokenData.access_token) {
       try {
-        const uiRes = await fetch(saved.endpoints.userinfo_endpoint, {
-          headers: { Authorization: `Bearer ${tokenData.access_token}` },
-        });
+        const uiRes = isLocalProxyMode()
+          ? await fetch("/api/userinfo", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                userinfoEndpoint: saved.endpoints.userinfo_endpoint,
+                accessToken: tokenData.access_token,
+              }),
+            })
+          : await fetch(saved.endpoints.userinfo_endpoint, {
+              headers: { Authorization: `Bearer ${tokenData.access_token}` },
+            });
         if (uiRes.ok) {
           const userinfo = await uiRes.json();
           claims = { ...claims, ...userinfo };
