@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GitHub Pages + Google SSO POC</title>
+  <link rel="stylesheet" href="styles.css" />
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
+</head>
+<body>
+  <div class="bg-glow"></div>
+  <main class="container">
+    <header class="header">
+      <div class="badge">GitHub Pages + Google OIDC POC</div>
+      <h1>Static Site Single Sign-On</h1>
+      <p class="subtitle">
+        A zero-backend Proof of Concept hosted on GitHub Pages using Google Identity Services (GIS).
+      </p>
+    </header>
+
+    <!-- Status & Origin Banner -->
+    <section class="card info-bar">
+      <div>
+        <span class="label">Current Origin</span>
+        <code id="current-origin">Detecting...</code>
+      </div>
+      <div>
+        <span class="label">Auth Status</span>
+        <span id="auth-status-pill" class="pill pill-neutral">Signed Out</span>
+      </div>
+    </section>
+
+    <!-- Client ID Configuration Card -->
+    <section class="card" id="config-card">
+      <div class="card-header">
+        <h2>1. Google OAuth Client ID</h2>
+        <span class="hint">No client secret needed for public browser clients</span>
+      </div>
+      <p class="muted">
+        Add <code id="origin-hint">https://bobby5300.github.io</code> (and <code>http://localhost:8080</code> for local testing)
+        to <strong>Authorized JavaScript origins</strong> in Google Cloud Console, then paste your Client ID below
+        or hardcode it in <code>config.js</code>.
+      </p>
+      <div class="input-row">
+        <input
+          type="text"
+          id="client-id-input"
+          placeholder="xxxxxxxxxxxx-xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx.apps.googleusercontent.com"
+          autocomplete="off"
+        />
+        <button id="save-client-id-btn" class="btn btn-primary">Apply Client ID</button>
+        <button id="clear-client-id-btn" class="btn btn-ghost">Reset</button>
+      </div>
+      <p id="config-message" class="status-text"></p>
+    </section>
+
+    <!-- Sign-In Section (Signed Out View) -->
+    <section class="card" id="login-card">
+      <div class="card-header">
+        <h2>2. Authenticate with Google</h2>
+        <span class="hint">Client-side OIDC ID Token flow</span>
+      </div>
+      <div id="signin-placeholder" class="signin-box">
+        <p class="muted">Enter and apply a valid Google OAuth Client ID above to render the Sign In with Google button.</p>
+      </div>
+      <div id="google-btn-wrapper" class="google-btn-wrapper hidden">
+        <div id="google-signin-button"></div>
+      </div>
+    </section>
+
+    <!-- Protected POC Content (Signed In View) -->
+    <section class="card hidden" id="dashboard-card">
+      <div class="card-header">
+        <h2>3. Authenticated POC View</h2>
+        <button id="signout-btn" class="btn btn-danger">Sign Out</button>
+      </div>
+
+      <div class="profile-row">
+        <img id="user-avatar" class="avatar" src="" alt="User avatar" />
+        <div class="profile-meta">
+          <h3 id="user-name">User Name</h3>
+          <p id="user-email" class="muted">user@example.com</p>
+          <div class="badges-row">
+            <span id="email-verified-badge" class="pill pill-success">Verified Email</span>
+            <span id="domain-badge" class="pill pill-neutral hidden">Domain</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="token-panel">
+        <div class="token-header">
+          <h3>Decoded OIDC ID Token (JWT Payload)</h3>
+          <button id="copy-token-btn" class="btn btn-ghost btn-sm">Copy Raw JWT</button>
+        </div>
+        <pre id="jwt-payload-view"></pre>
+      </div>
+
+      <div class="notice notice-info">
+        <strong>Architecture Note for Production:</strong>
+        GitHub Pages serves static files publicly (unless using GitHub Enterprise Private Pages).
+        This POC proves browser SSO identity and gives you a signed Google ID token (<code>credential</code>)
+        that you can send as a <code>Bearer</code> token to a backend API for server-side verification and data access.
+      </div>
+    </section>
+
+    <!-- Setup Checklist -->
+    <section class="card">
+      <h2>POC Verification Checklist</h2>
+      <ul class="checklist">
+        <li id="chk-origin">Hosted over HTTP/HTTPS origin (not <code>file://</code>)</li>
+        <li id="chk-gis">Google Identity Services script loaded</li>
+        <li id="chk-client">Google OAuth Client ID configured</li>
+        <li id="chk-auth">User authenticated &amp; OIDC JWT claims decoded</li>
+      </ul>
+    </section>
+  </main>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
